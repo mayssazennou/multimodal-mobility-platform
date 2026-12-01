@@ -169,6 +169,24 @@ services:
     # OTLP reste interne : les services enverront leurs traces vers http://jaeger:4318
     mem_limit: 256m
 
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      JAVA_OPTS: "-Xmx192m"
+      OPERATORS_RAIL_URL: http://rail-bridge:8080/v1
+      OPERATORS_AIR_URL: http://air-bridge:8085/v1
+      OPERATORS_CAR_URL: http://carshare-service:8080/v1
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:?GATEWAY_API_KEY manquante dans .env}    
+    depends_on:
+      - rail-bridge
+      - air-bridge
+      - carshare-service
+    ports:
+      - "8090:8080"
+    mem_limit: 384m
+
 networks:
   default:
     name: mobilite-net
