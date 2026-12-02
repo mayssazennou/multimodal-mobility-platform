@@ -178,11 +178,13 @@ services:
       OPERATORS_RAIL_URL: http://rail-bridge:8080/v1
       OPERATORS_AIR_URL: http://air-bridge:8085/v1
       OPERATORS_CAR_URL: http://carshare-service:8080/v1
+      SAGA_URL: http://saga-service:8084
       GATEWAY_API_KEY: ${GATEWAY_API_KEY:?GATEWAY_API_KEY manquante dans .env}    
     depends_on:
       - rail-bridge
       - air-bridge
       - carshare-service
+      - saga-service
     ports:
       - "8090:8080"
     mem_limit: 384m
