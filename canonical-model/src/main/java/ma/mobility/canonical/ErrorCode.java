@@ -7,5 +7,6 @@ public enum ErrorCode {
     /** On n'a pas pu parler à l'opérateur (connexion, délai dépassé). Seul cas compté par le circuit breaker. */
     PROVIDER_UNAVAILABLE,
     /** Requête invalide côté appelant. */
-    INVALID_REQUEST
+    INVALID_REQUEST,
+    UNAUTHORIZED
 }
