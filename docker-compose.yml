@@ -146,7 +146,6 @@ services:
 
   booking-db:
     image: postgres:16-alpine
-    container_name: booking-db
     environment:
       POSTGRES_DB: bookingdb
       POSTGRES_USER: booking
@@ -163,7 +162,6 @@ services:
 
   kafka:
     image: apache/kafka:3.9.0
-    container_name: kafka
     ports:
       - "9094:9094"          # acces depuis votre machine (IntelliJ)
     environment:
@@ -201,6 +199,25 @@ services:
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic booking-events --partitions 3 --replication-factor 1
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic booking-events.DLT --partitions 3 --replication-factor 1
 
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      JAVA_OPTS: "-Xmx192m"
+      OPERATORS_RAIL_URL: http://rail-bridge:8080/v1
+      OPERATORS_AIR_URL: http://air-bridge:8085/v1
+      OPERATORS_CAR_URL: http://carshare-service:8080/v1
+      SAGA_URL: http://saga-service:8084
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:?GATEWAY_API_KEY manquante dans .env}    
+    depends_on:
+      - rail-bridge
+      - air-bridge
+      - carshare-service
+      - saga-service
+    ports:
+      - "8090:8080"
+    mem_limit: 384m
 
 networks:
   default:

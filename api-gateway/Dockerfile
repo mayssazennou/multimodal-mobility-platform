@@ -1,0 +1,16 @@
+# Contexte de build = racine du dépôt :  docker build -f api-gateway/Dockerfile .
+FROM maven:3.9-eclipse-temurin-25 AS build
+WORKDIR /build
+COPY canonical-model/pom.xml canonical-model/pom.xml
+COPY canonical-model/src canonical-model/src
+RUN mvn -q -B -f canonical-model/pom.xml install -DskipTests
+COPY api-gateway/pom.xml api-gateway/pom.xml
+COPY api-gateway/src api-gateway/src
+RUN mvn -q -B -f api-gateway/pom.xml package -DskipTests
+
+FROM eclipse-temurin:25-jre
+WORKDIR /app
+COPY --from=build /build/api-gateway/target/api-gateway.jar app.jar
+ENV JAVA_OPTS="-Xmx192m"
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
