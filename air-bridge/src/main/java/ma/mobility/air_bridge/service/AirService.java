@@ -42,6 +42,7 @@ public class AirService {
     private final IdempotencyStore store;
     private final ObjectMapper mapper;
     private static final String STATUS_CANCELLED = "BOOKING_CANCELLED";
+    private static final String STATUS_HOLD_RELEASED = "HOLD_RELEASED";
     private static final String STATUS_NOT_FOUND = "NOT_FOUND";
 
     private final FlightMapper flightMapper;
@@ -231,7 +232,9 @@ public class AirService {
                 "Erreur inattendue de l'opérateur aérien à l'annulation");
 
         // NOT_FOUND = déjà annulé : succès (idempotence)
-        if (STATUS_CANCELLED.equals(status) || STATUS_NOT_FOUND.equals(status)) {
+        if (STATUS_CANCELLED.equals(status)
+                || STATUS_HOLD_RELEASED.equals(status)
+                || STATUS_NOT_FOUND.equals(status)) {
             return;
         }
 

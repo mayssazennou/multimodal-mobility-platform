@@ -47,7 +47,7 @@ public abstract class RestPartnerClient implements PartnerClient {
     @Override
     public String confirm(String holdId, String key) {
         Map<String, Object> res = post(api.confirmPath(), new Object[]{holdId}, key, null);
-        return field(res, "bookingRef", "reference", "id");
+        return field(res, "bookingRef", "providerBookingRef", "bookingId", "reference", "id");
     }
 
     @Override

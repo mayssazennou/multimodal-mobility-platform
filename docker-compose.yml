@@ -130,6 +130,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://saga-db:5432/sagadb
       SPRING_DATASOURCE_USERNAME: saga
       SPRING_DATASOURCE_PASSWORD: ${SAGA_DB_PASSWORD:?copier .env.example vers .env}
+      RAIL_BRIDGE_URL: http://rail-bridge:8080
+      AIR_BRIDGE_URL: http://air-bridge:8085
+      CAR_SERVICE_URL: http://carshare-service:8080
       SERVER_PORT: 8084
       JAVA_TOOL_OPTIONS: "-Xmx256m"
     depends_on:
