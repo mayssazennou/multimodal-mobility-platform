@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Contrat REST commun v1 : GET /offers, POST /holds, POST /bookings, POST /cancellations. */
+/** Contrat REST commun v1 : GET /offers, POST /holds, POST /holds/{holdId}/confirm, POST /cancellations. */
 @RestController
 @RequestMapping("/v1")
 public class RailController {
@@ -38,12 +38,12 @@ public class RailController {
         return idempotency.once("hold", key, () -> gateway.hold(tripId, seats));
     }
 
-    @PostMapping("/bookings")
+    @PostMapping("/holds/{holdId}/confirm")
     @ResponseStatus(HttpStatus.CREATED)
     public Dto.Booking confirm(@RequestHeader(value = "Idempotency-Key", required = false) String key,
-                               @RequestBody Dto.BookingRequest request) {
-        final String holdId = Ids.raw(request.holdId);
-        return idempotency.once("confirm", key, () -> gateway.confirm(holdId));
+                            @PathVariable String holdId) {
+        final String raw = Ids.raw(holdId);
+        return idempotency.once("confirm", key, () -> gateway.confirm(raw));
     }
 
     /** Compensation. Accepte un holdId ou un bookingId ; répond toujours 204, même si déjà annulé ou inconnu. */

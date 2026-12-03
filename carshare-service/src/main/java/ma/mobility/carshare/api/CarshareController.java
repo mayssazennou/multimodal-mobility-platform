@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Contrat REST commun v1 : GET /offers, POST /holds, POST /bookings, POST /cancellations. */
+/** Contrat REST commun v1 : GET /offers, POST /holds, POST /holds/{holdId}/confirm, POST /cancellations. */
 @RestController
 @RequestMapping("/v1")
 public class CarshareController {
@@ -27,11 +27,11 @@ public class CarshareController {
         return service.hold(request.offerId(), request.seats(), key);
     }
 
-    @PostMapping("/bookings")
+    @PostMapping("/holds/{holdId}/confirm")
     @ResponseStatus(HttpStatus.CREATED)
     public Booking confirm(@RequestHeader(value = "Idempotency-Key", required = false) String key,
-                           @RequestBody BookingRequest request) {
-        return service.confirm(request.holdId(), key);
+                        @PathVariable String holdId) {
+        return service.confirm(holdId, key);
     }
 
     /** Compensation : accepte un holdId ou un bookingId ; répond toujours 204, même déjà annulé ou inconnu. */
