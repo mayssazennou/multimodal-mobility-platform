@@ -3,6 +3,12 @@ package ma.mobility.rail.gateway;
 import ma.mobility.rail.api.Dto;
 import ma.mobility.rail.domain.OperatorRefusedException;
 import ma.mobility.rail.domain.OperatorUnavailableException;
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 import mobility.rail.NotAvailable;
 import mobility.rail.RailBooking;
 import mobility.rail.RailBookingHelper;
@@ -35,6 +41,7 @@ import java.util.Properties;
 public class CorbaRailGateway implements RailGateway {
 
     private static final Logger log = LoggerFactory.getLogger(CorbaRailGateway.class);
+    private static final Tracer TRACER = GlobalOpenTelemetry.getTracer("ma.mobility.rail-bridge");
     private static final String MODE = "RAIL";
     private static final String PREFIX = "RAIL:";
 
@@ -61,7 +68,7 @@ public class CorbaRailGateway implements RailGateway {
 
     @Override
     public List<Dto.Offer> search(String origin, String destination, String date) {
-        Trip[] trips = call(rail -> rail.search(origin, destination, date));
+        Trip[] trips = call("search", rail -> rail.search(origin, destination, date));
         List<Dto.Offer> offers = new ArrayList<>();
         for (Trip t : trips) {
             offers.add(toOffer(t));
@@ -71,21 +78,21 @@ public class CorbaRailGateway implements RailGateway {
 
     @Override
     public Dto.Hold hold(String tripId, int seats) {
-        String holdId = call(rail -> rail.hold(tripId, seats));
+        String holdId = call("hold", rail -> rail.hold(tripId, seats));
         log.info("hold OK tripId={} seats={} holdId={}", tripId, seats, holdId);
         return new Dto.Hold(PREFIX + holdId, MODE, holdId, PREFIX + tripId, seats, "HELD", Instant.now(), null);
     }
 
     @Override
     public Dto.Booking confirm(String holdId) {
-        String ref = call(rail -> rail.confirm(holdId));
+        String ref = call("confirm", rail -> rail.confirm(holdId));
         log.info("confirm OK holdId={} bookingRef={}", holdId, ref);
         return new Dto.Booking(PREFIX + ref, MODE, ref, PREFIX + holdId, "CONFIRMED");
     }
 
     @Override
     public void cancel(String reference) {
-        call(rail -> {
+        call("cancel", rail -> {
             rail.cancel(reference);
             return null;
         });
@@ -108,17 +115,30 @@ public class CorbaRailGateway implements RailGateway {
 
     // ---------------------------------------------------------------- plomberie CORBA
 
-    private <T> T call(Call<T> call) {
-        RailBooking rail = stub();
-        try {
+    private <T> T call(String operation, Call<T> call) {
+        Span span = TRACER.spanBuilder("CORBA RailBooking." + operation)
+                .setSpanKind(SpanKind.CLIENT)
+                .setAttribute("rpc.system", "corba")
+                .setAttribute("rpc.service", "mobility.rail.RailBooking")
+                .setAttribute("rpc.method", operation)
+                .startSpan();
+        try (Scope ignored = span.makeCurrent()) {
+            RailBooking rail = stub();
             return call.run(rail);
         } catch (NotAvailable e) {
-            // Refus métier typé par l'IDL : pas une panne.
+            span.setAttribute("corba.exception", "NotAvailable");   // refus métier : pas une erreur technique
             throw new OperatorRefusedException(e.reason);
         } catch (SystemException e) {
-            // COMM_FAILURE, TRANSIENT, TIMEOUT... : on oublie la référence, l'IOR sera relu au prochain appel.
+            span.recordException(e);
+            span.setStatus(StatusCode.ERROR, e.getClass().getSimpleName());
             reset();
             throw new OperatorUnavailableException("CORBA " + e.getClass().getSimpleName(), e);
+        } catch (RuntimeException e) {
+            span.recordException(e);
+            span.setStatus(StatusCode.ERROR, e.getClass().getSimpleName());
+            throw e;
+        } finally {
+            span.end();
         }
     }
 

@@ -43,7 +43,13 @@ services:
       AIR_SOAP_URL: http://air:8080/ws
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:?copier .env.example vers .env}
-      JAVA_TOOL_OPTIONS: "-Xmx192m"
+      JAVA_OPTS: "-Xmx192m -javaagent:/app/otel-agent.jar"
+      OTEL_SERVICE_NAME: air-bridge
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
     depends_on:
       - air
       - redis
@@ -65,7 +71,13 @@ services:
       - rail
     environment:
       RAIL_IOR_FILE: /ior/RailBooking.ior
-      JAVA_OPTS: "-Xmx256m"
+      JAVA_OPTS: "-Xmx256m -javaagent:/app/otel-agent.jar"
+      OTEL_SERVICE_NAME: rail-bridge
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
     volumes:
       - ./ior:/ior:ro
     ports:
@@ -93,7 +105,13 @@ services:
       context: .
       dockerfile: carshare-service/Dockerfile
     environment:
-      JAVA_OPTS: "-Xmx192m"
+      JAVA_OPTS: "-Xmx192m -javaagent:/app/otel-agent.jar"
+      OTEL_SERVICE_NAME: carshare-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
       SPRING_DATASOURCE_URL: jdbc:postgresql://carshare-db:5432/carshare
       SPRING_DATASOURCE_USERNAME: carshare
       SPRING_DATASOURCE_PASSWORD: ${CARSHARE_DB_PASSWORD:?copier .env.example vers .env}
@@ -134,7 +152,13 @@ services:
       AIR_BRIDGE_URL: http://air-bridge:8085
       CAR_SERVICE_URL: http://carshare-service:8080
       SERVER_PORT: 8084
-      JAVA_TOOL_OPTIONS: "-Xmx256m"
+      JAVA_OPTS: "-Xmx256m -javaagent:/app/otel-agent.jar"
+      OTEL_SERVICE_NAME: saga-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
     depends_on:
       saga-db:
         condition: service_healthy
@@ -207,12 +231,18 @@ services:
       context: .
       dockerfile: api-gateway/Dockerfile
     environment:
-      JAVA_OPTS: "-Xmx192m"
+      JAVA_OPTS: "-Xmx192m -javaagent:/app/otel-agent.jar"
       OPERATORS_RAIL_URL: http://rail-bridge:8080/v1
       OPERATORS_AIR_URL: http://air-bridge:8085/v1
       OPERATORS_CAR_URL: http://carshare-service:8080/v1
       SAGA_URL: http://saga-service:8084
       GATEWAY_API_KEY: ${GATEWAY_API_KEY:?GATEWAY_API_KEY manquante dans .env}    
+      OTEL_SERVICE_NAME: api-gateway
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
     depends_on:
       - rail-bridge
       - air-bridge
