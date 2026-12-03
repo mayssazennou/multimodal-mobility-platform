@@ -8,6 +8,7 @@ RUN mvn -q -B -DskipTests package
 FROM eclipse-temurin:8-jre
 WORKDIR /app
 COPY --from=build /app/target/rail-bridge.jar app.jar
+ADD https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar /app/otel-agent.jar
 ENV JAVA_OPTS="-Xmx256m"
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
