@@ -236,6 +236,7 @@ services:
       OPERATORS_AIR_URL: http://air-bridge:8085/v1
       OPERATORS_CAR_URL: http://carshare-service:8080/v1
       SAGA_URL: http://saga-service:8084
+      PRICING_URL: http://pricing-service:8080
       GATEWAY_API_KEY: ${GATEWAY_API_KEY:?GATEWAY_API_KEY manquante dans .env}    
       OTEL_SERVICE_NAME: api-gateway
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
@@ -248,9 +249,64 @@ services:
       - air-bridge
       - carshare-service
       - saga-service
+      - pricing-service
     ports:
       - "8090:8080"
     mem_limit: 384m
+
+  pricing-db:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20"]
+    environment:
+      POSTGRES_DB: pricing
+      POSTGRES_USER: pricing
+      POSTGRES_PASSWORD: ${PRICING_DB_PASSWORD:?copier .env.example vers .env}
+    volumes:
+      - pricing-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricing -d pricing"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 192m
+
+  pricing-service:
+    build:
+      context: .
+      dockerfile: pricing-service/Dockerfile
+    environment:
+      JAVA_OPTS: "-Xmx192m -javaagent:/app/otel-agent.jar"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pricing-db:5432/pricing
+      SPRING_DATASOURCE_USERNAME: pricing
+      SPRING_DATASOURCE_PASSWORD: ${PRICING_DB_PASSWORD:?copier .env.example vers .env}
+      OTEL_SERVICE_NAME: pricing-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+    depends_on:
+      pricing-db:
+        condition: service_healthy
+    ports:
+      - "8087:8080"
+    mem_limit: 384m
+
+  notification-service:
+    build: ./notification-service
+    environment:
+      JAVA_OPTS: "-Xmx160m -javaagent:/app/otel-agent.jar"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OTEL_SERVICE_NAME: notification-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+    depends_on:
+      kafka:
+        condition: service_healthy
+    mem_limit: 320m
 
 networks:
   default:
@@ -261,3 +317,4 @@ volumes:
   saga-db-data:
   booking-db-data:
   carshare-pgdata:
+  pricing-pgdata:
