@@ -31,6 +31,16 @@ class ApiExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST, message, request);
     }
 
+    @ExceptionHandler(InvalidQuoteRequestException.class)
+    ResponseEntity<ApiError> invalidQuote(InvalidQuoteRequestException e, HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST, e.getMessage(), request);
+    }
+
+    @ExceptionHandler(QuoteUnavailableException.class)
+    ResponseEntity<ApiError> quoteUnavailable(QuoteUnavailableException e, HttpServletRequest request) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.PROVIDER_UNAVAILABLE, e.getMessage(), request);
+    }
+
     /** Le saga-service ne répond pas (arrêté, injoignable, trop lent). */
     @ExceptionHandler(ResourceAccessException.class)
     ResponseEntity<ApiError> sagaUnavailable(ResourceAccessException e, HttpServletRequest request) {
