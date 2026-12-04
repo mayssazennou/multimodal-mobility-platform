@@ -10,6 +10,7 @@ import ma.mobility.saga_service.entities.SagaEntity;
 import ma.mobility.saga_service.entities.SagaStepEntity;
 import ma.mobility.saga_service.exception.PartnerRejectedException;
 import ma.mobility.saga_service.exception.PartnerUncertainException;
+import ma.mobility.saga_service.notification.BookingNotificationPublisher;
 import ma.mobility.saga_service.repository.SagaRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,9 +30,12 @@ public class BookingSagaOrchestrator {
 
     private final SagaRepository repo;
     private final List<PartnerClient> partners;   // ordre : RAIL, AIR, CAR
+    private final BookingNotificationPublisher notifications;
 
-    public BookingSagaOrchestrator(SagaRepository repo, List<PartnerClient> partners) {
+    public BookingSagaOrchestrator(SagaRepository repo, List<PartnerClient> partners,
+                                   BookingNotificationPublisher notifications) {
         this.repo = repo;
+        this.notifications = notifications;
         this.partners = partners.stream()
                 .sorted(Comparator.comparing(PartnerClient::type))
                 .toList();
@@ -54,7 +58,9 @@ public class BookingSagaOrchestrator {
             // deux requêtes simultanées : la contrainte UNIQUE a départagé
             return repo.findByIdempotencyKey(idempotencyKey).orElseThrow();
         }
-        return run(saga, req);
+        SagaEntity completed = run(saga, req);
+        notifications.publish(completed);
+        return completed;
     }
 
     // ------------------------------------------------------------------
@@ -160,4 +166,5 @@ public class BookingSagaOrchestrator {
     private String opKey(String sagaKey, StepType type, StepPhase phase) {
         return sagaKey + ":" + type + ":" + phase;
     }
+
 }

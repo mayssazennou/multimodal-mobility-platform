@@ -26,7 +26,8 @@ final class NotificationFormatter {
 
     private static String message(String type) {
         String t = type.toUpperCase(Locale.ROOT);
-        if (t.contains("CONFIRM")) return "votre voyage est confirmé";
+        if (t.contains("CONFIRM") || t.contains("COMPLETED")) return "votre voyage est confirmé";
+        if (t.contains("FAILED_MANUAL")) return "un problème d'annulation demande une vérification";
         if (t.contains("FAIL") || t.contains("COMPENSAT") || t.contains("CANCEL")) return "votre réservation a été annulée, rien n'a été débité";
         if (t.contains("HOLD")) return "vos places sont maintenues provisoirement";
         return "événement reçu";

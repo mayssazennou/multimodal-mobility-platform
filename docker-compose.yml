@@ -151,6 +151,8 @@ services:
       RAIL_BRIDGE_URL: http://rail-bridge:8080
       AIR_BRIDGE_URL: http://air-bridge:8085
       CAR_SERVICE_URL: http://carshare-service:8080
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      NOTIFICATIONS_TOPIC: booking-notifications
       SERVER_PORT: 8084
       JAVA_OPTS: "-Xmx256m -javaagent:/app/otel-agent.jar"
       OTEL_SERVICE_NAME: saga-service
@@ -162,6 +164,10 @@ services:
     depends_on:
       saga-db:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     mem_limit: 448m
 
   jaeger:
@@ -225,6 +231,7 @@ services:
       - |
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic booking-events --partitions 3 --replication-factor 1
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic booking-events.DLT --partitions 3 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic booking-notifications --partitions 3 --replication-factor 1
 
   api-gateway:
     build:
@@ -297,6 +304,7 @@ services:
     environment:
       JAVA_OPTS: "-Xmx160m -javaagent:/app/otel-agent.jar"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      NOTIFICATIONS_TOPIC: booking-notifications
       OTEL_SERVICE_NAME: notification-service
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
@@ -304,8 +312,8 @@ services:
       OTEL_METRICS_EXPORTER: none
       OTEL_LOGS_EXPORTER: none
     depends_on:
-      kafka:
-        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     mem_limit: 320m
 
 networks:
